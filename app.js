@@ -31,7 +31,7 @@ const col = k => db.collection(`data/users/${me}/lists/${k}`);
 async function put(k, id, data) { data = { ...data, at: Date.now() }; DB[k][id] = data; if (!db) { toast('이 브라우저에서 저장이 차단됨. 창을 닫으면 사라짐'); return false; } try { await col(k).doc(id).set(data); return true; } catch (e) { toast('저장 실패. 브라우저 저장공간 초과 가능성. 내용을 복사하고 오래된 문서를 정리 필요'); return false; } }
 async function del(k, id) { const old = DB[k][id]; delete DB[k][id]; if (db) try { await col(k).doc(id).delete(); } catch { DB[k][id] = old; toast('삭제 실패'); } }
 const list = k => Object.entries(DB[k]).map(([id, d]) => ({ id, ...d }));
-const deal = () => DB.deals[S.deal], dealName = () => deal()?.name || '딜미지정';
+const deal = () => DB.deals[S.deal], dealName = () => deal()?.name || (S.view === 'finance' && S.form.finance?.co) || '딜미지정';
 const rfi = () => list('rfi').filter(q => (q.deal || '') === S.deal).sort((a, b) => a.s - b.s || a.i - b.i).map(q => ({ ...q, no: `${q.s}-${q.i}` }));
 const works = m => list('works').filter(w => (w.deal || '') === S.deal && (!m || w.mod === m)).sort((a, b) => b.at - a.at);
 async function boot() {
@@ -124,7 +124,7 @@ function docView(m) {
   return head(m.name, esc(m.d)) + `<div class="work"><div class="in">${noai}
 <label class="f" for="p-${m.id}">양식<select id="p-${m.id}" data-preset="${m.id}">${Object.keys(m.outs).map(k => `<option${k === preset(m) ? ' selected' : ''}>${esc(k)}</option>`).join('')}</select></label>
 <details class="opt"><summary>목차 확인 및 수정</summary><div class="g"><textarea id="o-${m.id}" data-o="${m.id}" rows="10" aria-label="목차">${esc(outline(m))}</textarea><div class="row"><button class="b" data-a="osave">이 목차를 내 양식으로 저장</button><button class="b t" data-a="oreset">기본안으로</button></div></div></details>
-${m.f.map(f => field(m.id, f)).join('')}
+${m.f.map(f => field(m.id, f) + (m.id === 'finance' && f.id === 'co' ? '<button class="b p" data-dart data-a="auto" hidden>DART에서 가져와 자동 분석</button><p class="m" data-dart hidden>회사명만 넣으면 최신 사업보고서와 분기보고서를 찾아 분석까지 작성. 아래 칸은 비워도 됨</p>' : '')).join('')}
 ${matBox(m.id)}
 ${matBox(m.id + '_r', '참고 양식 또는 이전 승인본 (선택)', '어투와 서술 순서를 따라 쓸 문서. 내용과 숫자는 가져오지 않음')}
 ${m.web ? `<label class="c" data-web><input type="checkbox" id="w-${m.id}" data-f="${m.id}._web" ${S.form[m.id]?._web !== false ? 'checked' : ''}>웹 검색으로 근거 수집</label><p class="m" data-web>웹 검색 사용 시 검색어 유출을 막기 위해 딜 정보와 자료는 제외하고 위 두 항목만 전달함. 대상회사 연결은 검색 결과를 받은 뒤 "수정 지시"로 반영</p>` : ''}
@@ -138,7 +138,7 @@ function outView(m) {
   return `<div class="row" style="margin-bottom:12px"><strong>v${esc(o.v)}</strong><select id="verSel" style="width:auto" aria-label="버전 선택">${vs.map(w => `<option value="${esc(w.id)}"${w.id === o.id ? ' selected' : ''}>v${esc(w.v)} ${esc(w.how || '')}</option>`).join('') || '<option>저장 전</option>'}</select><span class="sp"></span>${[['doc', '문서'], ['edit', '직접 수정'], ['diff', '버전 비교']].map(([k, l]) => `<button class="b${t === k ? ' p' : ''}" data-a="tab" data-k="${k}" aria-pressed="${t === k}">${l}</button>`).join('')}</div>
 ${o.cut ? '<div class="note e" style="margin-bottom:12px">분량 제한으로 중간에 끊김. <button class="b" data-ai data-a="more">이어서 작성</button></div>' : ''}
 ${t === 'edit' ? `<textarea id="ed" rows="26" aria-label="본문 수정">${esc(S.edit?.[ok(m.id)] ?? o.text)}</textarea><div class="row" style="margin-top:10px"><button class="b p" data-a="edsave">새 버전으로 저장</button></div>` : t === 'diff' ? diffView(m, o, vs) : `<div class="paper" id="live">${html(C.lines(o.text))}</div>`}
-<div class="row" style="margin-top:12px"><button class="b p" data-dl data-a="word">Word 내려받기</button><button class="b" data-dl data-a="markup">변경이력 Word</button><button class="b" data-a="copyDoc">본문 복사</button><button class="b" data-a="toVf">숫자 검증으로 보내기</button><span class="sp"></span><label class="m row" for="font">글꼴 <select id="font" style="width:auto">${['맑은 고딕', 'Noto Sans KR', '나눔고딕'].map(f => `<option${f === S.font ? ' selected' : ''}>${f}</option>`).join('')}</select></label></div>
+<div class="row" style="margin-top:12px"><button class="b p" data-dl data-a="word">Word 내려받기</button>${m.id === 'finance' && S.fin ? '<button class="b" data-dl data-a="finxl">DART 재무제표 Excel</button>' : ''}<button class="b" data-dl data-a="markup">변경이력 Word</button><button class="b" data-a="copyDoc">본문 복사</button><button class="b" data-a="toVf">숫자 검증으로 보내기</button><span class="sp"></span><label class="m row" for="font">글꼴 <select id="font" style="width:auto">${['맑은 고딕', 'Noto Sans KR', '나눔고딕'].map(f => `<option${f === S.font ? ' selected' : ''}>${f}</option>`).join('')}</select></label></div>
 <div class="memo g"><label class="f" for="fix">수정 지시<textarea id="fix" rows="2" placeholder="예: 6번 항목 더 압축, 기준주가를 10,000원으로 변경하고 관련 수치 전부 갱신">${esc(S.fix || '')}</textarea></label><div class="row"><button class="b p" data-ai data-a="refine">지시대로 수정</button><span class="m">위 자료를 다시 참조해 새 버전으로 저장</span></div>${statBar(m.id)}</div>
 <div class="memo"><div class="row"><h3>표기 점검</h3><span class="tag ${hits.length ? 'wn' : 'okc'}">${hits.length ? hits.length + '건' : '이상 없음'}</span>${cf ? `<span class="tag wn">본문 내 확인 필요 ${cf}건</span>` : ''}<span class="sp"></span>${hits.some(h => h.fix) ? '<button class="b" data-a="autofix">기호 일괄 정정</button>' : ''}</div>${hitRows(hits)}</div>
 ${o.memo ? `<div class="memo"><h3>검토 메모 (Word에는 포함되지 않음)</h3><div class="paper" style="margin-top:8px">${html(C.lines(o.memo))}</div></div>` : ''}
@@ -303,6 +303,20 @@ async function cfg() {
   if (!r) return false; ibCfg.set(r); draw(); return ibCfg.hasKey();
 }
 window.ibKey = cfg;
+async function autoFin() {
+  const m = mod('finance'), el = $('#f-finance-co'), co = (el?.value || fval('finance', 'co') || deal()?.co || '').trim(), dealId = S.deal; if (!co) { toast('회사명 입력 필요'); el?.focus(); return; } if (busy || S.autoOn) { toast('다른 작업이 진행 중'); return; }
+  if (!ibCfg.dart()) { await cfg(); if (!ibCfg.dart()) return; }
+  S.autoOn = true; S.tab.finance = 'doc'; const say = t => { if (S.view !== 'finance') return; const p = $('#op'); if (p) p.innerHTML = `<div class="paper"><p class="m" role="status">${esc(t)}</p></div>`; }; let R;
+  try {
+    say('DART 회사 목록 확인 중. 처음 한 번은 시간이 걸릴 수 있음'); toOut(); const x = DART.match(await DART.corps(), co); let hit = x.hit;
+    if (!hit) { if (!x.r.length) throw Object.assign(new Error(`"${x.q}" 회사를 찾지 못함. 등기명 일부 또는 종목코드로 다시 입력 필요`), { st: '' }); const r = await ask('회사 선택', `<label class="f">비슷한 이름이 ${x.r.length}건 있음<select name="c" id="da-pick">${x.r.map(c => `<option value="${esc(c[0])}">${esc(c[1])} (${c[2] ? esc(c[2]) : '비상장'})</option>`).join('')}</select></label>`, '분석'); if (!r) { S.autoOn = false; paint(m); return; } hit = x.r.find(c => c[0] === r.c); }
+    R = await DART.auto(hit[0], say);
+  } catch (e) { S.autoOn = false; const t = e.st === '013' ? '재무제표가 조회되지 않음. 사업보고서를 내지 않는 회사(감사보고서만 제출)나 금융회사 일부는 DART 조회로 받을 수 없음. 감사보고서 PDF를 첨부해 작성 필요' : e.st !== undefined ? e.message : errText(e); if (S.view === 'finance') paint(m); toast(t, 9000); return; }
+  S.autoOn = false; const fs = [R.A, R.Q].filter(Boolean); S.fin = fs; S.mat.finance = [...(S.mat.finance || []).filter(x => !x.auto), ...fs.map(f => ({ name: DART.title(f), text: DART.text(f), on: true, auto: true }))];
+  const F0 = S.form.finance ??= {}; F0.co = R.A.name; F0.basis = R.A.div === 'CFS' ? '연결' : '별도'; keep(); const r = DART.report(R);
+  await commit(m, dealId, { ...r, src: [] }, 'DART 자동 분석'); if (S.view === 'finance' && S.deal === dealId) { draw(); toOut(); }
+  if (ibCfg.hasKey() && S.view === 'finance' && S.deal === dealId) await DOC.draft(m); else toast('DART 자동 분석 완료', 4000);
+}
 async function dartPick(k) {
   if (!ibCfg.dart()) { if (!DART.on) return; await cfg(); if (!ibCfg.dart()) return; }
   const now = new Date(), y = now.getFullYear(), dy = now.getMonth() >= 3 ? y - 1 : y - 2, L = S.dart || {}, op = (o, v) => Object.entries(o).map(([a, b]) => `<option value="${a}"${a === String(v) ? ' selected' : ''}>${b}</option>`).join('');
@@ -319,7 +333,7 @@ async function dartPick(k) {
   } catch (e) { toast(e.st !== undefined ? e.message : errText(e)); }
 }
 const ACT = {
-  dart: k => dartPick(k),
+  dart: k => dartPick(k), auto: () => autoFin(), finxl: async () => { try { await save(await DART.xlsx(S.fin), `${S.fin[0].name.replace(/[^0-9A-Za-z가-힣() _-]/g, '')}_DART_재무제표_${ymd()}.xlsx`); } catch (e) { toast(errText(e)); } },
   cfg, bkup: () => save(new Blob([JSON.stringify(ibCfg.dump())], { type: 'application/json' }), `IB작업대_백업_${ymd()}.json`), nokey: () => { ibCfg.dropKey(); $('#dlg').close(); draw(); toast('키 삭제 완료'); },
   wipe: async () => { $('#dlg').close(); await new Promise(r => setTimeout(r, 80)); if (await ask('전체 기록 삭제', '<p>이 브라우저에 저장된 딜, 문서, 질의, CF, API 키를 모두 삭제. 되돌릴 수 없음</p>', '삭제')) { ibCfg.wipe(); DART.clear(); location.reload(); } },
   stop: () => busy?.ctl.abort(), dsel: k => { S.deal = k; keep(); draw(); scrollTo(0, 0); }, dedit: k => editDeal(k),
