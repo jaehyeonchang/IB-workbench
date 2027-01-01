@@ -1,7 +1,12 @@
 // DART 중계. 이 사이트 화면에서 보낸 조회만 opendart.fss.or.kr로 전달함. 인증키와 조회 내용은 저장하거나 기록하지 않음
+const YR = { corp_code: /^\d{8}$/, bsns_year: /^20\d{2}$/, reprt_code: /^1101[1-4]$/ };
 const EP = {
   corpCode: ['corpCode.xml', {}],
   company: ['company.json', { corp_code: /^\d{8}$/ }],
+  document: ['document.xml', { rcept_no: /^\d{14}$/ }],
+  owner: ['hyslrSttus.json', YR],
+  audit: ['accnutAdtorNmNdAdtOpinion.json', YR],
+  bond: ['cprndNrdmpBlce.json', YR],
   fs: ['fnlttSinglAcntAll.json', { corp_code: /^\d{8}$/, bsns_year: /^20\d{2}$/, reprt_code: /^1101[1-4]$/, fs_div: /^(CFS|OFS)$/ }]
 };
 const H = { 'cache-control': 'no-store', 'x-content-type-options': 'nosniff' };

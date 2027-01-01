@@ -124,11 +124,11 @@ function docView(m) {
   return head(m.name, esc(m.d)) + `<div class="work"><div class="in">${noai}
 <label class="f" for="p-${m.id}">양식<select id="p-${m.id}" data-preset="${m.id}">${Object.keys(m.outs).map(k => `<option${k === preset(m) ? ' selected' : ''}>${esc(k)}</option>`).join('')}</select></label>
 <details class="opt"><summary>목차 확인 및 수정</summary><div class="g"><textarea id="o-${m.id}" data-o="${m.id}" rows="10" aria-label="목차">${esc(outline(m))}</textarea><div class="row"><button class="b" data-a="osave">이 목차를 내 양식으로 저장</button><button class="b t" data-a="oreset">기본안으로</button></div></div></details>
-${m.f.map(f => field(m.id, f) + (m.id === 'finance' && f.id === 'co' ? '<button class="b p" data-dart data-a="auto" hidden>DART에서 가져와 자동 분석</button><p class="m" data-dart hidden>회사명만 넣으면 최신 사업보고서와 분기보고서를 찾아 분석까지 작성. 아래 칸은 비워도 됨</p>' : '')).join('')}
+${m.f.map(f => field(m.id, f) + (m.id === 'finance' && f.id === 'co' ? '<button class="b p" data-dart data-a="auto" hidden>DART에서 가져와 자동 분석</button><p class="m" data-dart hidden>회사명만 넣으면 최신 사업보고서와 분/반기보고서의 재무제표, 본문, 주석을 읽어 분석까지 작성. 아래 칸은 비워도 됨</p>' : '')).join('')}
 ${matBox(m.id)}
 ${matBox(m.id + '_r', '참고 양식 또는 이전 승인본 (선택)', '어투와 서술 순서를 따라 쓸 문서. 내용과 숫자는 가져오지 않음')}
 ${m.web ? `<label class="c" data-web><input type="checkbox" id="w-${m.id}" data-f="${m.id}._web" ${S.form[m.id]?._web !== false ? 'checked' : ''}>웹 검색으로 근거 수집</label><p class="m" data-web>웹 검색 사용 시 검색어 유출을 막기 위해 딜 정보와 자료는 제외하고 위 두 항목만 전달함. 대상회사 연결은 검색 결과를 받은 뒤 "수정 지시"로 반영</p>` : ''}
-<div class="row"><button class="b p" data-ai data-a="draft">초안 작성</button><button class="b" data-ai data-a="check">작성 가능 여부 점검</button></div>${statBar(m.id)}</div>
+<div class="row"><button class="b p" data-ai data-a="draft">초안 작성</button><button class="b" data-ai data-a="check">작성 가능 여부 점검</button></div><div class="row"><button class="b" data-a="mcopy">Claude 앱에 붙여넣을 내용 복사</button><button class="b" data-a="mpaste">Claude 결과 붙여넣기</button></div><p class="m">API 키가 없으면 복사한 내용을 Claude 앱 대화창에 붙여넣고, 나온 글을 다시 이곳에 붙여넣으면 Word로 내려받을 수 있음</p>${statBar(m.id)}</div>
 <div class="outp" id="op">${outView(m)}</div></div>`;
 }
 function outView(m) {
@@ -306,14 +306,15 @@ window.ibKey = cfg;
 async function autoFin() {
   const m = mod('finance'), el = $('#f-finance-co'), co = (el?.value || fval('finance', 'co') || deal()?.co || '').trim(), dealId = S.deal; if (!co) { toast('회사명 입력 필요'); el?.focus(); return; } if (busy || S.autoOn) { toast('다른 작업이 진행 중'); return; }
   if (!ibCfg.dart()) { await cfg(); if (!ibCfg.dart()) return; }
-  S.autoOn = true; S.tab.finance = 'doc'; const say = t => { if (S.view !== 'finance') return; const p = $('#op'); if (p) p.innerHTML = `<div class="paper"><p class="m" role="status">${esc(t)}</p></div>`; }; let R;
+  S.autoOn = true; S.tab.finance = 'doc'; const say = t => { if (S.view !== 'finance') return; const p = $('#op'); if (p) p.innerHTML = `<div class="paper"><p class="m" role="status">${esc(t)}</p></div>`; }; let R, corp;
   try {
     say('DART 회사 목록 확인 중. 처음 한 번은 시간이 걸릴 수 있음'); toOut(); const x = DART.match(await DART.corps(), co); let hit = x.hit;
     if (!hit) { if (!x.r.length) throw Object.assign(new Error(`"${x.q}" 회사를 찾지 못함. 등기명 일부 또는 종목코드로 다시 입력 필요`), { st: '' }); const r = await ask('회사 선택', `<label class="f">비슷한 이름이 ${x.r.length}건 있음<select name="c" id="da-pick">${x.r.map(c => `<option value="${esc(c[0])}">${esc(c[1])} (${c[2] ? esc(c[2]) : '비상장'})</option>`).join('')}</select></label>`, '분석'); if (!r) { S.autoOn = false; paint(m); return; } hit = x.r.find(c => c[0] === r.c); }
-    R = await DART.auto(hit[0], say);
+    corp = hit[0]; R = await DART.auto(corp, say);
   } catch (e) { S.autoOn = false; const t = e.st === '013' ? '재무제표가 조회되지 않음. 사업보고서를 내지 않는 회사(감사보고서만 제출)나 금융회사 일부는 DART 조회로 받을 수 없음. 감사보고서 PDF를 첨부해 작성 필요' : e.st !== undefined ? e.message : errText(e); if (S.view === 'finance') paint(m); toast(t, 9000); return; }
   S.autoOn = false; const fs = [R.A, R.Q].filter(Boolean); S.fin = fs; S.mat.finance = [...(S.mat.finance || []).filter(x => !x.auto), ...fs.map(f => ({ name: DART.title(f), text: DART.text(f), on: true, auto: true }))];
-  const F0 = S.form.finance ??= {}; F0.co = R.A.name; F0.basis = R.A.div === 'CFS' ? '연결' : '별도'; keep(); const r = DART.report(R);
+  const F0 = S.form.finance ??= {}; F0.co = R.A.name; F0.basis = R.A.div === 'CFS' ? '연결' : '별도'; F0._p = '심사신청서 상세'; keep(); let r;
+  try { S.autoOn = true; const X = await DEEP.collect(R, corp, say); r = DEEP.report(R, X); S.mat.finance.push({ name: 'DART 자동 계산 결과', text: r.text.split('\n## [별첨1]')[0], on: true, auto: true }, ...DEEP.mats(R, X)); } catch (e) { S.autoOn = false; if (S.view === 'finance') draw(); toast('분석 중 오류: ' + (e.message || e), 9000); return; } S.autoOn = false;
   await commit(m, dealId, { ...r, src: [] }, 'DART 자동 분석'); if (S.view === 'finance' && S.deal === dealId) { draw(); toOut(); }
   if (ibCfg.hasKey() && S.view === 'finance' && S.deal === dealId) await DOC.draft(m); else toast('DART 자동 분석 완료', 4000);
 }
@@ -333,7 +334,7 @@ async function dartPick(k) {
   } catch (e) { toast(e.st !== undefined ? e.message : errText(e)); }
 }
 const ACT = {
-  dart: k => dartPick(k), auto: () => autoFin(), finxl: async () => { try { await save(await DART.xlsx(S.fin), `${S.fin[0].name.replace(/[^0-9A-Za-z가-힣() _-]/g, '')}_DART_재무제표_${ymd()}.xlsx`); } catch (e) { toast(errText(e)); } },
+  dart: k => dartPick(k), mcopy: () => { const m = mod(S.view); if (!need(m)) return; const t = base(m) + `\n\n${form(m)}\n\n위 기준으로 문서 초안 전체를 작성한다. 코드 블록이나 별도 파일로 만들지 말고 답변 본문에 그대로 쓴다.`; copy(t); }, mpaste: async () => { const m = mod(S.view), r = await ask('Claude 결과 붙여넣기', '<label class="f">Claude 앱에서 나온 글 전체<textarea name="t" id="mp-t" rows="12" required></textarea></label>', '새 버전으로 저장'); if (!r?.t.trim()) return; const [t, memo] = split(r.t.trim()); await commit(m, S.deal, { text: t, memo, src: [] }, 'Claude 앱 작성'); }, auto: () => autoFin(), finxl: async () => { try { await save(await DART.xlsx(S.fin), `${S.fin[0].name.replace(/[^0-9A-Za-z가-힣() _-]/g, '')}_DART_재무제표_${ymd()}.xlsx`); } catch (e) { toast(errText(e)); } },
   cfg, bkup: () => save(new Blob([JSON.stringify(ibCfg.dump())], { type: 'application/json' }), `IB작업대_백업_${ymd()}.json`), nokey: () => { ibCfg.dropKey(); $('#dlg').close(); draw(); toast('키 삭제 완료'); },
   wipe: async () => { $('#dlg').close(); await new Promise(r => setTimeout(r, 80)); if (await ask('전체 기록 삭제', '<p>이 브라우저에 저장된 딜, 문서, 질의, CF, API 키를 모두 삭제. 되돌릴 수 없음</p>', '삭제')) { ibCfg.wipe(); DART.clear(); location.reload(); } },
   stop: () => busy?.ctl.abort(), dsel: k => { S.deal = k; keep(); draw(); scrollTo(0, 0); }, dedit: k => editDeal(k),
