@@ -6,7 +6,7 @@ IB 실무 문서 작성, 질의 대응, 숫자 검증, CF와 LTV 계산을 한 �
 - 계산(CF, LTV, 영업일), 표기 점검, Word/Excel 불러오기와 내려받기는 바로 사용할 수 있습니다.
 - 문서 초안, 질의 회신, 숫자 추출은 설정에서 본인의 Claude API 키를 입력해야 합니다. 사용료는 키 소유자에게 청구됩니다.
 
-- DART 재무제표 불러오기는 Cloudflare Pages로 배포한 주소에서만 쓸 수 있고, 본인의 OpenDART 인증키가 필요합니다.
+- DART 재무제표 불러오기는 Cloudflare로 배포한 주소에서만 쓸 수 있고, 본인의 OpenDART 인증키가 필요합니다.
 
 ## 자료 처리
 - DART 인증키와 조회 조건은 이 사이트의 중계 기능(functions/api/dart.js)을 거쳐 DART로 전달되며, 중계 과정에서 저장하거나 기록하지 않습니다.
@@ -18,7 +18,7 @@ IB 실무 문서 작성, 질의 대응, 숫자 검증, CF와 LTV 계산을 한 �
 이 폴더를 그대로 올리면 됩니다. 빌드 과정은 없습니다.
 
 - GitHub Pages: 저장소에 파일을 올리고 Settings > Pages에서 main 브랜치의 / (root)를 선택
-- Cloudflare Pages (DART 기능 포함): 저장소를 연결하고 빌드 명령은 비움, 출력 디렉터리는 / 로 지정
+- Cloudflare Workers (DART 기능 포함): 저장소를 연결하고 빌드 명령은 비움, 배포 명령은 npx wrangler deploy
 - Vercel, Netlify: 폴더를 새 프로젝트로 업로드 (DART 기능 제외)
 
 `index.html`을 더블클릭해 여는 방식(file://)은 지원하지 않습니다.

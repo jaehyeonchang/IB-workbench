@@ -1,0 +1,12 @@
+.git
+.wrangler
+node_modules
+functions
+worker.js
+wrangler.jsonc
+_routes.json
+.gitignore
+.assetsignore
+.nojekyll
+README.md
+package*.json
