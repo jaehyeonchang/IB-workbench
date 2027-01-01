@@ -9,7 +9,7 @@
   const downloads = { save: async ({ filename, data }) => { const a = document.createElement('a'), u = URL.createObjectURL(data); a.href = u; a.download = filename; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 30000); } };
   // ---- Claude API
   const MODELS = { 'claude-opus-5-6': 'Opus 5.6 (정확도 우선)', 'claude-sonnet-5-6': 'Sonnet 5.6 (속도와 비용 우선)' };
-  const rd = n => { try { return sessionStorage.getItem(P + n) || localStorage.getItem(P + n) || ''; } catch { return ''; } }; let key = rd('key'), dkey = rd('dkey');
+  const rd = n => { try { return sessionStorage.getItem(P + n) || localStorage.getItem(P + n) || ''; } catch { return ''; } }; let key = rd('key'), dkey = rd('dkey'), pkey = rd('pkey');
   const stow = (n, v, keep) => { try { sessionStorage.removeItem(P + n); localStorage.removeItem(P + n); if (v) (keep ? localStorage : sessionStorage).setItem(P + n, v); } catch {} };
   const fail = (code, text, message = '') => ({ code, message, ...(text ? { text } : {}) });
   async function once(messages, o, onText, acc) {
@@ -40,11 +40,11 @@
   sample.limits = async () => ({ webSearch: { maxSearches: 8 } });
   window.claude = { use: async n => ({ db, downloads, sample, user: { id: async () => 'local' } })[n] ?? null };
   window.ibCfg = {
-    models: MODELS, hasKey: () => !!key, dart: () => dkey, model: () => get('model', 'claude-opus-5-6'), org: () => get('org', { co: '', dept: '' }), saved: () => { try { return !!(localStorage.getItem(P + 'key') || localStorage.getItem(P + 'dkey')); } catch { return false; } },
-    set({ k, dk, keep, model, co, dept }) { if (k) key = k.trim(); if (dk) dkey = dk.trim(); stow('key', key, keep); stow('dkey', dkey, keep); if (MODELS[model]) put('model', model); put('org', { co: (co || '').trim(), dept: (dept || '').trim() }); },
-    dropKey() { key = dkey = ''; stow('key'); stow('dkey'); },
+    models: MODELS, hasKey: () => !!key, dart: () => dkey, price: () => pkey, model: () => get('model', 'claude-opus-5-6'), org: () => get('org', { co: '', dept: '' }), saved: () => { try { return !!(localStorage.getItem(P + 'key') || localStorage.getItem(P + 'dkey') || localStorage.getItem(P + 'pkey')); } catch { return false; } },
+    set({ k, dk, pk, keep, model, co, dept }) { if (k) key = k.trim(); if (dk) dkey = dk.trim(); stow('key', key, keep); stow('dkey', dkey, keep); if (pk) { pkey = pk.trim(); if (/%[0-9A-F]{2}/i.test(pkey)) try { pkey = decodeURIComponent(pkey); } catch {} } stow('pkey', pkey, keep); if (MODELS[model]) put('model', model); put('org', { co: (co || '').trim(), dept: (dept || '').trim() }); },
+    dropKey() { key = dkey = pkey = ''; stow('key'); stow('dkey'); stow('pkey'); },
     dump() { const o = {}; for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k.startsWith(P + 'db.') || k === P + 'org') o[k] = localStorage.getItem(k); } return o; },
     load(o) { let n = 0; for (const [k, v] of Object.entries(o || {})) if ((k.startsWith(P + 'db.') || k === P + 'org') && typeof v === 'string') { JSON.parse(v); localStorage.setItem(k, v); n++; } return n; },
-    wipe() { Object.keys(localStorage).filter(k => k.startsWith(P) || k === 'ibdesk.v1').forEach(k => localStorage.removeItem(k)); sessionStorage.clear(); key = dkey = ''; }
+    wipe() { Object.keys(localStorage).filter(k => k.startsWith(P) || k === 'ibdesk.v1').forEach(k => localStorage.removeItem(k)); sessionStorage.clear(); key = dkey = pkey = ''; }
   };
 })();
