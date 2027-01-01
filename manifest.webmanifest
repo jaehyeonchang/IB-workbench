@@ -1,0 +1,50 @@
+{
+ "name": "IB 작업대",
+ "short_name": "IB 작업대",
+ "lang": "ko",
+ "start_url": "./",
+ "scope": "./",
+ "display": "standalone",
+ "background_color": "#ffffff",
+ "theme_color": "#1f3864",
+ "icons": [
+  {
+   "src": "icons/192.png",
+   "sizes": "192x192",
+   "type": "image/png",
+   "purpose": "any"
+  },
+  {
+   "src": "icons/192.png",
+   "sizes": "192x192",
+   "type": "image/png",
+   "purpose": "maskable"
+  },
+  {
+   "src": "icons/512.png",
+   "sizes": "512x512",
+   "type": "image/png",
+   "purpose": "any"
+  },
+  {
+   "src": "icons/512.png",
+   "sizes": "512x512",
+   "type": "image/png",
+   "purpose": "maskable"
+  }
+ ],
+ "shortcuts": [
+  {
+   "name": "재무분석",
+   "url": "./#finance"
+  },
+  {
+   "name": "LTV 민감도",
+   "url": "./#ltv"
+  },
+  {
+   "name": "대주/심사역 Q&A",
+   "url": "./#qna"
+  }
+ ]
+}
